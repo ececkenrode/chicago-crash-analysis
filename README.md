@@ -1,148 +1,183 @@
-# chicago-crash-analysis
-# Chicago Traffic Crash Analysis
+
+# Chicago Fatal Crash Analysis
 
 ## Project Overview
 
-This project uses machine learning to analyze traffic crashes in Chicago and identify factors associated with fatal accidents. Our goal is to understand which conditions have the greatest relationship with fatal crashes and compare different machine learning models.
+This project analyzes Chicago traffic crashes from 2018
+through 2024 to determine which factors are most associated
+with fatal crashes. We use exploratory data analysis and
+machine learning to understand how environmental conditions,
+road conditions, crash characteristics, and human factors
+contribute to crash severity.
 
-The project examines factors such as speed limits, weather, lighting conditions, road conditions, driver impairment, and seatbelt usage.
+Our main research question is:
+
+**Which crash, environment, road, and human factors are
+most associated with a Chicago traffic crash being fatal?**
+
+## Dataset
+
+The data comes from two publicly available datasets
+provided by the City of Chicago Open Data Portal:
+
+- [Traffic Crashes - Crashes](https://data.cityofchicago.org/d/85ca-t3if)
+- [Traffic Crashes - People](https://data.cityofchicago.org/d/u6pd-qa9d)
+
+The datasets are collected through the Socrata REST API,
+cleaned, combined, and stored in AWS S3. The cleaned
+dataset contains approximately 770,000 crash records.
+
+The target variable, `is_fatal`, identifies whether a
+crash resulted in at least one fatality.
 
 ## Machine Learning Models
 
-We use three machine learning models:
+This project compares five classification models:
 
-1. **Random Forest:** Uses multiple decision trees to classify crashes as fatal or nonfatal.
-2. **Logistic Regression:** Estimates the probability of a crash being fatal based on different features.
-3. **Gradient Boosting:** Combines decision trees to improve predictions.
+- Dummy Classifier (baseline)
+- Logistic Regression
+- Decision Tree Classifier
+- Random Forest Classifier
+- Histogram Gradient Boosting Classifier
 
-We compare these models using accuracy, precision, recall, and F1-score.
+Since fatal crashes make up a very small percentage of
+the dataset, class weighting is used in the predictive
+models to address class imbalance.
+
+The models are tuned using randomized hyperparameter
+search and stratified three-fold cross-validation.
+An 80/20 training and testing split is used.
 
 ## Installation
 
-### Requirements
-
-- Python 3.12 or a compatible version
-- Git
-- Jupyter Notebook
-- AWS credentials with permission to access the project dataset
-
-### Download the Repository
-
-Open a terminal and run:
+Clone the repository:
 
 ```bash
 git clone https://github.com/ececkenrode/chicago-crash-analysis.git
 cd chicago-crash-analysis
 ```
 
-### Install Required Libraries
+Install the required dependencies:
 
 ```bash
-python3 -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
-The project uses libraries including pandas, numpy, scikit-learn, boto3, matplotlib, and seaborn. Reading Parquet files from S3 also requires `pyarrow` and `s3fs`.
+Python with scikit-learn 1.4 or newer is recommended.
 
-## Dataset
+## Data Access
 
-The Chicago traffic crash dataset is stored in an AWS S3 bucket:
+The cleaned dataset is stored in AWS S3:
 
-```text
+```
 s3://chitown-crashes-api/clean/crashes.parquet
 ```
 
-The dataset includes information about crash conditions, contributing factors, and whether a crash resulted in a fatality.
+Users can place a copy of `clean_crashes.parquet` in the
+same directory as the notebook.
 
-Access to this bucket may require AWS credentials and appropriate permissions.
+If the local file is missing, the notebook automatically
+attempts to download the dataset from AWS S3.
 
-## How to Run the Project
-
-1. Download or clone the repository.
-2. Install the required Python libraries.
-3. Configure AWS credentials with permission to read the dataset.
-4. Open the notebook:
+AWS credentials with permission to access the bucket
+are required for this method.
 
 ```bash
-jupyter notebook ChiCrash.ipynb
+aws configure
 ```
 
-5. Run the relevant notebook cells to load the data, preprocess it, train the models, and evaluate their performance.
+## Running the Project
 
-**Note:** The notebook includes earlier exploratory code and local file references. Some cells may need adjustments depending on the user's environment.
+1. Install the required dependencies.
+2. Download the cleaned dataset or configure AWS access.
+3. Open `chicago_fatal_crash_final.ipynb` in Jupyter
+   Notebook or VS Code.
+4. Select your Python kernel.
+5. Run all cells in order.
 
-## Quick Start: Training a Small Demo
+The notebook estimates a runtime of approximately
+15–30 minutes, depending on the computer.
 
-The following example trains a Random Forest model using a small synthetic dataset. It allows users to test the basic machine learning workflow without downloading the full Chicago crash dataset.
+## Model Evaluation
+
+The models are evaluated using:
+
+- Precision-Recall AUC (PR-AUC)
+- Receiver Operating Characteristic AUC (ROC-AUC)
+- Precision
+- Recall
+- F1 Score
+- F2 Score
+- Confusion matrices
+
+PR-AUC is the primary evaluation metric because fatal
+crashes are extremely rare. Accuracy alone would not
+provide a meaningful measurement of model performance.
+
+The project also uses feature importance, partial
+dependence plots, and subgroup analysis to better
+understand model predictions.
+
+## Example Prediction
+
+The `predict_risk()` function allows users to create
+hypothetical crash scenarios.
 
 ```python
-import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split
-
-# Create a small example dataset
-data = pd.DataFrame({
-    "speed_limit": [20, 25, 30, 35, 40, 45, 50, 55, 60, 65],
-    "impaired": [0, 0, 0, 1, 0, 1, 0, 1, 1, 1],
-    "fatal": [0, 0, 0, 0, 0, 1, 0, 1, 1, 1]
-})
-
-X = data[["speed_limit", "impaired"]]
-y = data["fatal"]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42,
-    stratify=y
+predict_risk(
+    lighting_condition="DARKNESS",
+    posted_speed_limit=40,
+    crash_hour=23,
+    any_pedestrian=1
 )
-
-model = RandomForestClassifier(
-    n_estimators=10,
-    random_state=42
-)
-
-model.fit(X_train, y_train)
-
-print("Model trained successfully!")
-print("Predictions:", model.predict(X_test))
 ```
 
-This example demonstrates the training process only. The synthetic data is not intended to represent real crash patterns or provide meaningful safety predictions.
+The function returns a model risk score, risk percentile,
+relative score compared with an average crash, and whether
+the crash exceeds the selected decision threshold.
+
+These scores are not calibrated real-world probabilities.
 
 ## Code Documentation
 
-The main notebook is `ChiCrash.ipynb`.
+For detailed explanations of the classes, functions,
+and model implementation, see the
+[Code Documentation](CODE_DOCUMENTATION.md).
 
-### Data Loading
+## Model Export
 
-Uses pandas and AWS S3 to access Chicago traffic crash records.
+The final trained model is saved locally as:
 
-### Data Preprocessing
+```
+final_model.joblib
+```
 
-Selects crash-related features, handles missing values, converts categorical variables into numerical features, and splits the data into training and testing sets.
+This allows the trained model and its preprocessing
+pipeline to be reused without retraining.
 
-### Model Training
+## Limitations
 
-Trains Random Forest, Logistic Regression, and Gradient Boosting classifiers to predict whether crashes are fatal.
+The models rely on historical police-reported crash
+data, which may contain missing information and reporting
+bias. Some important factors, such as actual impact speed,
+vehicle characteristics, and emergency response times,
+are not included.
 
-### Model Evaluation
+This project is intended for research and educational
+purposes, not individual safety predictions, insurance
+decisions, or law enforcement decisions.
 
-Uses confusion matrices and classification metrics to compare model performance.
+## Contributors
 
-### Feature Importance
+- Ethan Eckenrode
+- Gerard Trinh
+- Dylan Chun
 
-Examines which features have the strongest influence on model predictions. The project also calculates fatal crash rates and risk ratios for selected conditions.
+All contributors assisted with the development, analysis,
+and documentation of the Chicago Fatal Crash Analysis project.
 
-### Crash Prediction Examples
-
-Creates hypothetical crash scenarios and compares predictions from the three models.
-
-## Contact
-
-For questions about this project, contact the repository owner through GitHub:
-
-https://github.com/ececkenrode
 
 ## License
 
 This project is licensed under the MIT License.
-
-See the [LICENSE](LICENSE) file for details.
+See the LICENSE file for more information.
