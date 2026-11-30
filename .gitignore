@@ -218,3 +218,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Chicago Crash Analysis - Dataset files
+*.parquet
+
+# Trained machine learning models
+*.joblib
+*.pkl
+
+# AWS credentials and sensitive information
+.aws/
+credentials
+credentials.json
+.env.*
+!.env.example
+*.pem
+*.key
+
+# macOS system files
+.DS_Store
